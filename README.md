@@ -1,13 +1,25 @@
-# like-haptic
+# LikeHaptic
 
 给抖音的**视频点赞**补上触感反馈。评论区点赞原本就会震，视频点赞没有——这个 App 从系统无障碍层补一次。
 
 > 非抖音官方功能。仅供学习交流，使用第三方辅助工具有账号风险，自负。
 
+## 动机
+
+刷抖音时发现一个问题：**给评论点赞会有震动反馈，给视频点赞没有震动反馈。**
+
+我去问了抖音的 AI 客服，答复是「没有这个功能」。
+
+于是便有了你们看到的这个apk。
+
 ## 效果
 
-点赞震 22ms，取消赞震 13ms（略轻），两种操作手感不同。
+| 操作 | 震动 |
+|---|---|
+| 点赞 | 22ms |
+| 取消赞 | 13ms（略轻，和点赞手感不同） |
 
+双击点赞同样有反馈——它走的是同一条「未点赞 → 已点赞」状态判定，不额外分支。
 
 ## 原理
 
@@ -33,6 +45,22 @@
 
 **性能**（这条踩过坑，写下来免得重蹈覆辙）：无障碍树里每个 `getChild()` 都是一次跨进程调用，全树遍历实测单次 **89–352ms**，主线程被占满后事件排队，手感就是「点了半天才震」。现在第一次扫描时记下「根节点到点赞按钮」的每层子节点序号，之后只走这条路径（5 次调用），单次降到 **8–20ms**。路径只是提示，终点必须重新校验文案和屏幕范围，不通过就退回全量扫描重新学习。
 
+## 安装
+
+**方式一：直接下载（推荐）**
+
+到 [Releases](https://github.com/yujin-Silver/LikeHaptic/releases/latest) 下载 `LikeHaptic-1.9.apk`，传到手机安装，允许「未知来源」。
+
+**方式二：adb**
+
+```bash
+adb install -r LikeHaptic-1.9.apk
+```
+
+装好后打开 App，点「打开无障碍设置」，找到「点赞震动」打开。
+
+Android 13 及以上，侧载应用的无障碍开关默认是灰的，会提示「受限制的设置」。进 **设置 → 应用 → 点赞震动 → 右上角 ⋮ → 允许受限制的设置**，回来再开一次。
+
 ## 构建
 
 两条路，任选。
@@ -42,7 +70,7 @@
 需要 JDK 17+ 和 Android SDK 的 `build-tools`、`platforms`。Debian/Ubuntu 上：
 
 ```bash
-apt-get install -y openjdk-17-jdk-headless android-sdk-build-tools android-sdk-platform-23
+apt-get install -y openjdk-17-jdk-headless android-sdk-build-tools android-sdk-platform-34
 ./build.sh
 ```
 
@@ -57,16 +85,6 @@ gradle assembleDebug
 ```
 
 > 本仓库未包含 Gradle Wrapper，需自行安装 Gradle。Gradle 这条路需要能访问 `maven.google.com`。作者的开发环境（一台 Android 手机上的 proot Ubuntu）连不上，所以仓库里这部分没做过实机验证，用的是 AGP 8.5.2。有电脑的话建议直接走 A。
-
-## 安装
-
-```bash
-adb install -r dist/LikeHaptic-1.9.apk
-```
-
-然后打开 App，点「打开无障碍设置」，找到「点赞震动」打开。
-
-Android 13 及以上，侧载应用的无障碍开关默认是灰的，会提示「受限制的设置」。进 **设置 → 应用 → 点赞震动 → 右上角 ⋮ → 允许受限制的设置**，回来再开一次。
 
 ## 已知限制
 
