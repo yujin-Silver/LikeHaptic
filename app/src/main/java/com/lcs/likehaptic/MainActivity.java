@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
+
         Button open = new Button(this);
         open.setText("无障碍设置");
         open.setOnClickListener(new android.view.View.OnClickListener() {
@@ -76,6 +77,82 @@ public class MainActivity extends Activity {
         row.addView(open, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(clear, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(row);
+
+        final TextView ampLabel = new TextView(this);
+        ampLabel.setTextSize(15);
+        ampLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        ampLabel.setTextColor(Color.parseColor("#111111"));
+        ampLabel.setPadding(0, (int) (14 * d), 0, 0);
+        ampLabel.setText("震动强度（左右拖动）：" + currentAmp() + " / 255");
+        root.addView(ampLabel);
+
+        final android.widget.SeekBar bar = new android.widget.SeekBar(this);
+        bar.setMax(254);
+        bar.setProgress(currentAmp() - 1);
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
+                int amp = progress + 1;
+                ampLabel.setText("震动强度（左右拖动）：" + amp + " / 255"
+                        + (amp <= 40 ? "（很轻）" : amp <= 100 ? "（轻）" : amp <= 180 ? "（中）" : "（重）"));
+                if (fromUser) {
+                    setAmp(amp);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar sb) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar sb) {
+                preview();
+            }
+        });
+        root.addView(bar);
+
+        final TextView durLabel = new TextView(this);
+        durLabel.setTextSize(15);
+        durLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        durLabel.setTextColor(Color.parseColor("#111111"));
+        durLabel.setPadding(0, (int) (16 * d), 0, 0);
+        durLabel.setText("震动时长（左右拖动）：" + currentDur() + " ms");
+        root.addView(durLabel);
+
+        final android.widget.SeekBar durBar = new android.widget.SeekBar(this);
+        durBar.setMax(76);
+        durBar.setProgress((int) (currentDur() - 4));
+        durBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
+                int ms = progress + 4;
+                durLabel.setText("震动时长（左右拖动）：" + ms + " ms"
+                        + (ms <= 10 ? "（极短）" : ms <= 20 ? "（短）" : ms <= 40 ? "（中）" : "（长）"));
+                if (fromUser) {
+                    setDur(ms);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar sb) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar sb) {
+                preview();
+            }
+        });
+        root.addView(durBar);
+
+        Button test = new Button(this);
+        test.setText("试震（当前强度 / 时长）");
+        test.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                preview();
+            }
+        });
+        root.addView(test);
 
         ScrollView sc = new ScrollView(this);
         logs = new TextView(this);
@@ -103,6 +180,44 @@ public class MainActivity extends Activity {
         handler.removeCallbacks(tick);
     }
 
+    private void setDur(int ms) {
+        getSharedPreferences("state", MODE_PRIVATE).edit().putLong("dur", ms).apply();
+    }
+
+    private long currentDur() {
+        long def = android.os.Build.VERSION.SDK_INT >= 26 ? 10L : 18L;
+        return getSharedPreferences("state", MODE_PRIVATE).getLong("dur", def);
+    }
+
+    private void setAmp(int amp) {
+        getSharedPreferences("state", MODE_PRIVATE).edit().putInt("amp", amp).apply();
+    }
+
+    private int currentAmp() {
+        return getSharedPreferences("state", MODE_PRIVATE).getInt("amp", 45);
+    }
+
+    /** 用当前档位震一下，方便当场比较 */
+    private void preview() {
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v == null) {
+                return;
+            }
+            int amp = currentAmp();
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                Object effect = Class.forName("android.os.VibrationEffect")
+                        .getMethod("createOneShot", long.class, int.class)
+                        .invoke(null, currentDur(), amp);
+                v.getClass().getMethod("vibrate", Class.forName("android.os.VibrationEffect"))
+                        .invoke(v, effect);
+            } else {
+                v.vibrate(currentDur());
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void refresh() {
         StringBuilder sb = new StringBuilder();
         boolean master = false;
@@ -125,6 +240,7 @@ public class MainActivity extends Activity {
         sb.append("点赞震动服务：").append(selfOn ? "已启用" : "未启用").append('\n');
         sb.append("屏幕：").append(getResources().getDisplayMetrics().widthPixels)
                 .append('x').append(getResources().getDisplayMetrics().heightPixels).append('\n');
+        sb.append("震动强度：").append(currentAmp()).append("/255\n");
         status.setText(sb.toString());
 
         String body = Diag.dump();

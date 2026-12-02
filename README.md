@@ -14,12 +14,10 @@
 
 ## 效果
 
-| 操作 | 震动 |
-|---|---|
-| 点赞 | 22ms |
-| 取消赞 | 13ms（略轻，和点赞手感不同） |
-
-双击点赞同样有反馈——它走的是同一条「未点赞 → 已点赞」状态判定，不额外分支。
+- 视频点赞、取消赞、双击点赞都有震动反馈；点赞比取消赞略重，两种手感能分清
+- **强度和时长都能在 App 里调**：两个滑块 + 一个「试震」按钮，改完立刻生效，不用重装
+- 默认：点赞 22ms、取消赞 13ms；转子马达的机型会自动拉长
+- 自适应图标（Android 8+），桌面按各家形状自动裁切
 
 ## 原理
 
@@ -47,14 +45,14 @@
 
 ## 安装
 
-**方式一：直接下载（推荐）**
+**方式一：直接下载（推荐，不需要电脑）**
 
-到 [Releases](https://github.com/yujin-Silver/LikeHaptic/releases/latest) 下载 `LikeHaptic-1.9.apk`，传到手机安装，允许「未知来源」。
+到 [Releases](https://github.com/yujin-Silver/LikeHaptic/releases/latest) 下载 `LikeHaptic-2.6.apk`，传到手机安装，允许「未知来源」。
 
 **方式二：adb**
 
 ```bash
-adb install -r LikeHaptic-1.9.apk
+adb install -r LikeHaptic-2.6.apk
 ```
 
 装好后打开 App，点「打开无障碍设置」，找到「点赞震动」打开。
@@ -70,27 +68,29 @@ Android 13 及以上，侧载应用的无障碍开关默认是灰的，会提示
 需要 JDK 17+ 和 Android SDK 的 `build-tools`、`platforms`。Debian/Ubuntu 上：
 
 ```bash
-apt-get install -y openjdk-17-jdk-headless android-sdk-build-tools android-sdk-platform-34
+apt-get install -y openjdk-17-jdk-headless android-sdk-build-tools android-sdk-platform-23
 ./build.sh
 ```
 
-产物在 `dist/LikeHaptic-1.9.apk`。脚本会自动下载 d8（`.tools/r8.jar`），没有 keystore 时生成一个调试签名。
+产物在 `dist/LikeHaptic-2.6.apk`。脚本会自动下载 d8（`.tools/r8.jar`），没有 keystore 时生成一个调试签名。
 
 环境变量：`ANDROID_HOME`、`PKG`、`VERSION_NAME`、`VERSION_CODE`、`MIN_SDK`、`TARGET_SDK`、`KEYSTORE`、`KEYSTORE_PASS`、`KEYSTORE_ALIAS`。
 
 **B. Android Studio / Gradle**
 
+> 本仓库**未包含 Gradle Wrapper**，需要自行安装 Gradle（或直接用 Android Studio 打开）。
+
 ```bash
 gradle assembleDebug
 ```
 
-> 本仓库未包含 Gradle Wrapper，需自行安装 Gradle。Gradle 这条路需要能访问 `maven.google.com`。作者的开发环境（一台 Android 手机上的 proot Ubuntu）连不上，所以仓库里这部分没做过实机验证，用的是 AGP 8.5.2。有电脑的话建议直接走 A。
+> 注意：Gradle 这条路需要能访问 `maven.google.com`。作者的开发环境（一台 Android 手机上的 proot Ubuntu）连不上，所以仓库里这部分没做过实机验证，用的是 AGP 8.5.2。有电脑的话建议直接走 A。
 
 ## 已知限制
 
 - **抖音改版会失效**。判定依赖 `contentDescription` 文案和节点位置，抖音一旦调整就会失灵。失灵时表现为「完全不震」，不会乱震。
 - **只做了抖音和抖音极速版**（`com.ss.android.ugc.aweme` / `.lite`）。抖音火山版等未测试。
-- **震动手感因机而异**。13ms 在转子马达的老手机上可能感觉不到，需要自行调 `BUZZ_MS` / `UNBUZZ_MS` 和幅度。
+- **震动手感因机而异**。转子马达的老手机可能感觉不到很短的脉冲，在 App 里把「震动时长」拉到 40ms 以上即可，不需要改代码重编。
 - **无障碍权限能看到界面内容**。这是系统机制，本 App 只读取抖音的点赞按钮状态，不采集、不上传任何数据，代码可自行审阅。
 - **账号风险**。用第三方工具读抖音界面属于非官方用法，理论上违反用户协议，实际风险低但不为零。
 

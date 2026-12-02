@@ -10,8 +10,8 @@ android {
         applicationId = "com.lcs.likehaptic"
         minSdk = 21
         targetSdk = 28
-        versionCode = 9
-        versionName = "1.9"
+        versionCode = 26
+        versionName = "2.6"
     }
 
     buildTypes {

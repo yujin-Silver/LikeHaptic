@@ -5,8 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 PKG=${PKG:-com.lcs.likehaptic}
-VERSION_CODE=${VERSION_CODE:-9}
-VERSION_NAME=${VERSION_NAME:-1.9}
+VERSION_CODE=${VERSION_CODE:-26}
+VERSION_NAME=${VERSION_NAME:-2.6}
 MIN_SDK=${MIN_SDK:-21}
 TARGET_SDK=${TARGET_SDK:-28}
 

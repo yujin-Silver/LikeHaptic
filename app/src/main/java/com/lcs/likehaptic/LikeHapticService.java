@@ -32,15 +32,15 @@ public class LikeHapticService extends AccessibilityService {
 
     public static final String TAG = "LikeHaptic";
 
-    /** 线性马达（支持振幅控制）：短脉冲，手感清脆 */
-    private static final long BUZZ_MS = 22L;
-    private static final long UNBUZZ_MS = 13L;
-    private static final int BUZZ_AMP = 200;
-    private static final int UNBUZZ_AMP = 150;
+    /** 线性马达默认时长，可被设置覆盖 */
+    private static final long BUZZ_MS = 10L;
+    private static final long UNBUZZ_MS = 7L;
+    /** 振幅 1~255，用户在 App 里用滑块调，存在 SharedPreferences */
+    private static final int DEFAULT_AMP = 45;
 
     /** 转子马达（不支持振幅控制）：起振慢，脉冲必须拉长否则感觉不到 */
-    private static final long SLOW_BUZZ_MS = 40L;
-    private static final long SLOW_UNBUZZ_MS = 28L;
+    private static final long SLOW_BUZZ_MS = 18L;
+    private static final long SLOW_UNBUZZ_MS = 12L;
 
     private static final long DEBOUNCE_MS = 300L;
     private static final long SCAN_GAP_MS = 25L;
@@ -359,20 +359,41 @@ public class LikeHapticService extends AccessibilityService {
             return;
         }
 
-        long dur = amplitudeControl
-                ? (liked ? BUZZ_MS : UNBUZZ_MS)
-                : (liked ? SLOW_BUZZ_MS : SLOW_UNBUZZ_MS);
-        int amp = liked ? BUZZ_AMP : UNBUZZ_AMP;
+        long dur = amplitudeControl ? BUZZ_MS : SLOW_BUZZ_MS;
+        try {
+            dur = getSharedPreferences("state", Context.MODE_PRIVATE).getLong("dur", dur);
+        } catch (Throwable ignored) {
+        }
+        if (dur < 4) {
+            dur = 4;
+        } else if (dur > 80) {
+            dur = 80;
+        }
+        if (!liked) {
+            dur = Math.max(3, dur * 3 / 5);
+        }
+        int amp = DEFAULT_AMP;
+        try {
+            amp = getSharedPreferences("state", Context.MODE_PRIVATE)
+                    .getInt("amp", DEFAULT_AMP);
+        } catch (Throwable ignored) {
+        }
+        if (amp < 1) {
+            amp = 1;
+        } else if (amp > 255) {
+            amp = 255;
+        }
+        int finalAmp = liked ? amp : Math.max(8, amp * 3 / 4);
 
         if (Build.VERSION.SDK_INT >= 26) {
             try {
                 Object effect = Class.forName("android.os.VibrationEffect")
                         .getMethod("createOneShot", long.class, int.class)
-                        .invoke(null, dur, amp);
+                        .invoke(null, dur, finalAmp);
                 vibrator.getClass()
                         .getMethod("vibrate", Class.forName("android.os.VibrationEffect"))
                         .invoke(vibrator, effect);
-                Diag.add("震动 " + dur + "ms 幅度=" + amp
+                Diag.add("震动 " + dur + "ms 幅度=" + finalAmp
                         + "  lag=" + (now - lastEventTime) + "ms");
                 return;
             } catch (Throwable ignored) {
