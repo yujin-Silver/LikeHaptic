@@ -31,3 +31,11 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+
+# ---- 本项目补充 ----
+dist/
+*.aab
+*.idsig
+.tools/
+.DS_Store

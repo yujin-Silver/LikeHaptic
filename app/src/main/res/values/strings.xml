@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">点赞震动</string>
+    <string name="desc">让抖音的「视频点赞」也震一下。只监听抖音，只在视频点赞时触发。</string>
+</resources>
